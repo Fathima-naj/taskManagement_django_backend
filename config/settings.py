@@ -66,10 +66,11 @@ CORS_ALLOWED_ORIGINS = config(
 ).split(",") 
 
 CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = config( 
+    "CSRF_TRUSTED_ORIGINS", 
+    default="http://localhost:5173" 
+).split(",") 
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-]
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = not DEBUG
