@@ -34,7 +34,7 @@ def set_auth_cookies(response, access_token, refresh_token=None):
         max_age=int(api_settings.ACCESS_TOKEN_LIFETIME.total_seconds()),
         httponly=True,
         secure=not settings.DEBUG,
-        samesite='Lax',
+        samesite='None',
         path='/',
     )
 
@@ -45,7 +45,7 @@ def set_auth_cookies(response, access_token, refresh_token=None):
             max_age=int(api_settings.REFRESH_TOKEN_LIFETIME.total_seconds()),
             httponly=True,
             secure=not settings.DEBUG,
-            samesite='Lax',
+            samesite='None',
             path='/api/',
         )
 
