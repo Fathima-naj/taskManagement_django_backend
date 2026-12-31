@@ -57,7 +57,7 @@ def clear_auth_cookies(response):
         expires='Thu, 01 Jan 1970 00:00:00 GMT',
         path='/',
         secure=not settings.DEBUG,
-        samesite='Lax',
+        samesite='None',
     )
     response.set_cookie(
         'refresh',
@@ -66,7 +66,7 @@ def clear_auth_cookies(response):
         expires='Thu, 01 Jan 1970 00:00:00 GMT',
         path='/api/',
         secure=not settings.DEBUG,
-        samesite='Lax',
+        samesite='None',
     )
 
 
