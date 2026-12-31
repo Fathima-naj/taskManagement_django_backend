@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,13 +23,33 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config("SECRET_KEY")
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config("DEBUG", default=False, cast=bool)
 
-ALLOWED_HOSTS = config( 
-    "ALLOWED_HOSTS", 
-    default="localhost,127.0.0.1" 
-).split(",") 
+if not DEBUG and (
+    len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 5
+    or SECRET_KEY.startswith("django-insecure-")
+):
+    raise ImproperlyConfigured(
+        "Production requires a strong SECRET_KEY of at least 50 characters."
+    )
+
+
+def csv_setting(name, default):
+    return [
+        value.strip()
+        for value in config(name, default=default).split(",")
+        if value.strip()
+    ]
+
+
+ALLOWED_HOSTS = csv_setting(
+    "ALLOWED_HOSTS",
+    "localhost,127.0.0.1" if DEBUG else (
+        "taskmanagement-django-backend.onrender.com,"
+        "task-management-django-frontend.vercel.app"
+    ),
+)
 
 
 # Application definition
@@ -60,23 +81,51 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-CORS_ALLOWED_ORIGINS = config( 
-    "CORS_ALLOWED_ORIGINS", 
-    default="http://localhost:5173" 
-).split(",") 
+CORS_ALLOWED_ORIGINS = csv_setting(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:5173" if DEBUG else (
+        "https://task-management-django-frontend.vercel.app"
+    ),
+)
 
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = config( 
-    "CSRF_TRUSTED_ORIGINS", 
-    default="http://localhost:5173" 
-).split(",") 
+CSRF_TRUSTED_ORIGINS = csv_setting(
+    "CSRF_TRUSTED_ORIGINS",
+    "http://localhost:5173" if DEBUG else (
+        "https://task-management-django-frontend.vercel.app"
+    ),
+)
 
-CSRF_COOKIE_HTTPONLY = False
-CSRF_COOKIE_SAMESITE = "None"
-CSRF_COOKIE_SECURE = True
+COOKIE_SAMESITE = config("COOKIE_SAMESITE", default="Lax")
+if COOKIE_SAMESITE not in ("Lax", "Strict", "None"):
+    raise ImproperlyConfigured("COOKIE_SAMESITE must be Lax, Strict, or None.")
+if COOKIE_SAMESITE == "None" and DEBUG:
+    raise ImproperlyConfigured(
+        "COOKIE_SAMESITE=None requires HTTPS; use Lax in debug mode."
+    )
 
-SESSION_COOKIE_SAMESITE = "None"
-SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = COOKIE_SAMESITE
+CSRF_COOKIE_SECURE = not DEBUG
+
+SESSION_COOKIE_SAMESITE = COOKIE_SAMESITE
+SESSION_COOKIE_SECURE = not DEBUG
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=not DEBUG, cast=bool)
+SECURE_HSTS_SECONDS = config(
+    "SECURE_HSTS_SECONDS",
+    default=31536000 if not DEBUG else 0,
+    cast=int,
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = config(
+    "SECURE_HSTS_INCLUDE_SUBDOMAINS",
+    default=False,
+    cast=bool,
+)
+SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
 
 ROOT_URLCONF = 'config.urls'
 
@@ -146,7 +195,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD='django.db.models.BigAutoField'

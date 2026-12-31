@@ -11,6 +11,7 @@ from .views import (
     CookieTokenObtainPairView,
     CookieTokenRefreshView,
     csrf_cookie,
+    HealthCheckView,
     TaskViewSet,
     AdminUserListView
 )
@@ -41,6 +42,7 @@ urlpatterns = [
 
     # JWT Authentication
     path('csrf/', csrf_cookie),
+    path('health/', HealthCheckView.as_view()),
     path('login/', csrf_protected(CookieTokenObtainPairView.as_view())),
     path('token/refresh/', csrf_protected(CookieTokenRefreshView.as_view())),
     path('logout/', csrf_protected(JWTLogoutView.as_view())),

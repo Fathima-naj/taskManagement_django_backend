@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.db import connection
 from django.http import JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
@@ -34,7 +35,7 @@ def set_auth_cookies(response, access_token, refresh_token=None):
         max_age=int(api_settings.ACCESS_TOKEN_LIFETIME.total_seconds()),
         httponly=True,
         secure=not settings.DEBUG,
-        samesite='None',
+        samesite=settings.COOKIE_SAMESITE,
         path='/',
     )
 
@@ -45,7 +46,7 @@ def set_auth_cookies(response, access_token, refresh_token=None):
             max_age=int(api_settings.REFRESH_TOKEN_LIFETIME.total_seconds()),
             httponly=True,
             secure=not settings.DEBUG,
-            samesite='None',
+            samesite=settings.COOKIE_SAMESITE,
             path='/api/',
         )
 
@@ -58,7 +59,7 @@ def clear_auth_cookies(response):
         expires='Thu, 01 Jan 1970 00:00:00 GMT',
         path='/',
         secure=not settings.DEBUG,
-        samesite='None',
+        samesite=settings.COOKIE_SAMESITE,
     )
     response.set_cookie(
         'refresh',
@@ -67,7 +68,7 @@ def clear_auth_cookies(response):
         expires='Thu, 01 Jan 1970 00:00:00 GMT',
         path='/api/',
         secure=not settings.DEBUG,
-        samesite='None',
+        samesite=settings.COOKIE_SAMESITE,
     )
 
 
@@ -78,6 +79,16 @@ def csrf_cookie(request):
         "detail": "CSRF cookie set",
         "csrfToken": get_token(request)
     })
+
+
+class HealthCheckView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        return Response({"status": "ok"})
 
 
 class RegisterView(APIView):

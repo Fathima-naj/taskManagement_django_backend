@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password as validate_user_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import Task
 
 
@@ -30,6 +32,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
         return user
+
+    def validate_password(self, value):
+        try:
+            validate_user_password(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
+        return value
 
 
 # Task Serializer
