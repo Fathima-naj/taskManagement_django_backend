@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
+from django.middleware.csrf import get_token
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -73,7 +74,10 @@ def clear_auth_cookies(response):
 @ensure_csrf_cookie
 @require_GET
 def csrf_cookie(request):
-    return JsonResponse({'detail': 'CSRF cookie set'})
+    return JsonResponse({
+        "detail": "CSRF cookie set",
+        "csrfToken": get_token(request)
+    })
 
 
 class RegisterView(APIView):
