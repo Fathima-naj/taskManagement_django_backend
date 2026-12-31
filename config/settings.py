@@ -23,7 +23,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config("SECRET_KEY")
+IS_RENDER = bool(config("RENDER_SERVICE_ID", default=""))
 DEBUG = config("DEBUG", default=False, cast=bool)
+
+if IS_RENDER and DEBUG:
+    raise ImproperlyConfigured(
+        "DEBUG must be False on Render. Set DEBUG=False in the Render service environment."
+    )
 
 if not DEBUG and (
     len(SECRET_KEY) < 50
@@ -43,12 +49,21 @@ def csv_setting(name, default):
     ]
 
 
-ALLOWED_HOSTS = csv_setting(
-    "ALLOWED_HOSTS",
-    "localhost,127.0.0.1" if DEBUG else (
-        "taskmanagement-django-backend.onrender.com,"
-        "task-management-django-frontend.vercel.app"
-    ),
+def merged_values(*groups):
+    return list(dict.fromkeys(value for group in groups for value in group))
+
+
+default_allowed_hosts = (
+    ["localhost", "127.0.0.1"]
+    if DEBUG
+    else [
+        "taskmanagement-django-backend.onrender.com",
+        "task-management-django-frontend.vercel.app",
+    ]
+)
+ALLOWED_HOSTS = merged_values(
+    default_allowed_hosts,
+    csv_setting("ALLOWED_HOSTS", ",".join(default_allowed_hosts)),
 )
 
 
@@ -81,19 +96,20 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-CORS_ALLOWED_ORIGINS = csv_setting(
-    "CORS_ALLOWED_ORIGINS",
-    "http://localhost:5173" if DEBUG else (
-        "https://task-management-django-frontend.vercel.app"
-    ),
+default_frontend_origins = (
+    ["http://localhost:5173"]
+    if DEBUG
+    else ["https://task-management-django-frontend.vercel.app"]
+)
+CORS_ALLOWED_ORIGINS = merged_values(
+    default_frontend_origins,
+    csv_setting("CORS_ALLOWED_ORIGINS", ",".join(default_frontend_origins)),
 )
 
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = csv_setting(
-    "CSRF_TRUSTED_ORIGINS",
-    "http://localhost:5173" if DEBUG else (
-        "https://task-management-django-frontend.vercel.app"
-    ),
+CSRF_TRUSTED_ORIGINS = merged_values(
+    CORS_ALLOWED_ORIGINS,
+    csv_setting("CSRF_TRUSTED_ORIGINS", ""),
 )
 
 COOKIE_SAMESITE = config("COOKIE_SAMESITE", default="Lax")

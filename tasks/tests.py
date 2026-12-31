@@ -58,7 +58,9 @@ class CookieJWTTests(TestCase):
     @override_settings(
         DEBUG=False,
         COOKIE_SAMESITE='Lax',
-        CSRF_TRUSTED_ORIGINS=['https://testserver'],
+        CSRF_TRUSTED_ORIGINS=[
+            'https://task-management-django-frontend.vercel.app',
+        ],
     )
     def test_production_auth_cookies_are_secure_and_dashboard_is_authenticated(self):
         login_response = self.client.post(
@@ -66,6 +68,7 @@ class CookieJWTTests(TestCase):
             {'username': 'cookie-user', 'password': 'test-password-123'},
             content_type='application/json',
             secure=True,
+            HTTP_ORIGIN='https://task-management-django-frontend.vercel.app',
             **self.csrf_headers,
         )
 
